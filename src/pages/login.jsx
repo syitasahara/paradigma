@@ -1,21 +1,36 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Form, Button, Card, Container, Alert, Badge } from "react-bootstrap";
+import { Form, Button, Card, Container, Alert, Badge, InputGroup } from "react-bootstrap";
+import { KEYS, seedInitialData } from "../utils/paradigmaStore";
 
-const ROLE_OPTIONS = [
-  "Kader Posyandu",
-  "Petugas Pelayanan",
-  "Admin / Desa",
-];
+function generateCaptcha() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 5; i += 1) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
 
 function Login() {
   const [form, setForm] = useState({
     email: "",
     password: "",
-    role: "Kader Posyandu",
+    captchaInput: "",
   });
+  const [captchaCode, setCaptchaCode] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+
+  useEffect(() => {
+    seedInitialData();
+    setCaptchaCode(generateCaptcha());
+  }, []);
+
+  const refreshCaptcha = () => {
+    setCaptchaCode(generateCaptcha());
+    setForm((prev) => ({ ...prev, captchaInput: "" }));
+  };
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -25,26 +40,47 @@ function Login() {
     e.preventDefault();
     setError("");
 
-    if (!form.email.trim() || !form.password.trim()) {
-      setError("Email dan password wajib diisi.");
+    if (!form.email.trim() || !form.password.trim() || !form.captchaInput.trim()) {
+      setError("Email, password, dan kode captcha wajib diisi.");
       return;
     }
 
-    // Jika ada akun dummy di localStorage dari Register, cek kecocokannya
-    const savedUsers = JSON.parse(localStorage.getItem("dummy_users") || "[]");
-    if (savedUsers.length > 0) {
-      const matchedUser = savedUsers.find(
-        (u) => u.email.toLowerCase() === form.email.trim().toLowerCase()
-      );
-      if (matchedUser && matchedUser.password !== form.password) {
-        setError("Password tidak sesuai dengan akun terdaftar.");
-        return;
-      }
+    if (form.captchaInput.trim().toUpperCase() !== captchaCode.toUpperCase()) {
+      setError("Kode captcha tidak sesuai. Silakan coba lagi.");
+      refreshCaptcha();
+      return;
     }
 
-    localStorage.setItem("token", "dummy-local-token");
-    localStorage.setItem("paradigma_user_role", form.role);
-    localStorage.setItem("paradigma_user_email", form.email.trim());
+    const users = JSON.parse(localStorage.getItem(KEYS.USERS) || "[]");
+    const matchedUser = users.find(
+      (u) => u.email.toLowerCase() === form.email.trim().toLowerCase()
+    );
+
+    if (!matchedUser || matchedUser.password !== form.password) {
+      setError("Email atau password tidak valid.");
+      refreshCaptcha();
+      return;
+    }
+
+    if (matchedUser.statusAcc !== "Disetujui") {
+      setError(
+        `Akun Anda berstatus "${matchedUser.statusAcc}". Menunggu persetujuan (ACC) dari Admin.`
+      );
+      refreshCaptcha();
+      return;
+    }
+
+    localStorage.setItem(KEYS.TOKEN, "paradigma-session-active");
+    localStorage.setItem(
+      KEYS.CURRENT_USER,
+      JSON.stringify({
+        id: matchedUser.id,
+        nama: matchedUser.nama,
+        email: matchedUser.email,
+        role: matchedUser.role,
+        statusAcc: matchedUser.statusAcc,
+      })
+    );
 
     navigate("/dashboard");
   };
@@ -54,12 +90,12 @@ function Login() {
       <Container className="d-flex justify-content-center">
         <Card style={{ maxWidth: "430px", width: "100%" }} className="border-0 shadow-sm p-4">
           <div className="text-center mb-4">
-            <Badge bg="info" text="dark" className="mb-2 px-3 py-2 rounded-pill">
-              PARADIGMA • Pos 1 Ds. Punggul
+            <Badge bg="success" className="mb-2 px-3 py-2 rounded-pill">
+              PARADIGMA • Posyandu
             </Badge>
-            <h4 className="fw-bold mb-1">Masuk ke PARADIGMA</h4>
+            <h4 className="fw-bold mb-1">Masuk ke Sistem</h4>
             <p className="text-muted small mb-0">
-              Sistem Pelayanan & Rekam Data Posyandu Terintegrasi
+              Pelayanan, Pemantauan & Rekam Data Posyandu
             </p>
           </div>
 
@@ -75,7 +111,7 @@ function Login() {
               <Form.Control
                 name="email"
                 type="email"
-                placeholder="contoh@posyandu.id"
+                placeholder="nama@email.com"
                 value={form.email}
                 onChange={handleChange}
               />
@@ -93,17 +129,31 @@ function Login() {
             </Form.Group>
 
             <Form.Group className="mb-4">
-              <Form.Label className="fw-medium">Peran Pengguna (Simulasi)</Form.Label>
-              <Form.Select name="role" value={form.role} onChange={handleChange}>
-                {ROLE_OPTIONS.map((roleItem) => (
-                  <option key={roleItem} value={roleItem}>
-                    {roleItem}
-                  </option>
-                ))}
-              </Form.Select>
-              <Form.Text className="text-muted">
-                Membantu menyesuaikan akses fitur saat pengujian antarmuka.
-              </Form.Text>
+              <Form.Label className="fw-medium">Kode Captcha</Form.Label>
+              <div className="d-flex align-items-center gap-2 mb-2">
+                <div
+                  className="px-3 py-2 bg-dark text-white fw-bold rounded user-select-none"
+                  style={{ letterSpacing: "4px", fontSize: "1.05rem" }}
+                >
+                  {captchaCode}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline-secondary"
+                  size="sm"
+                  onClick={refreshCaptcha}
+                >
+                  Ganti Kode
+                </Button>
+              </div>
+              <InputGroup>
+                <Form.Control
+                  name="captchaInput"
+                  placeholder="Ketik ulang kode captcha di atas"
+                  value={form.captchaInput}
+                  onChange={handleChange}
+                />
+              </InputGroup>
             </Form.Group>
 
             <Button type="submit" variant="primary" className="w-100 py-2 fw-semibold">
@@ -112,10 +162,17 @@ function Login() {
           </Form>
 
           <div className="text-center mt-3 small text-muted">
-            Belum punya akun simulasi?{" "}
+            Belum punya akun?{" "}
             <Link to="/register" className="text-decoration-none fw-medium">
-              Daftar di sini
+              Daftar akun baru
             </Link>
+          </div>
+
+          <div className="mt-3 pt-3 border-top small text-muted">
+            <div className="fw-semibold mb-1">Akun simulasi awal:</div>
+            <div>Admin: <code>admin@paradigma.id</code> / <code>admin123</code></div>
+            <div>Petugas: <code>petugas@paradigma.id</code> / <code>123</code></div>
+            <div>Kader: <code>kader@paradigma.id</code> / <code>123</code></div>
           </div>
         </Card>
       </Container>

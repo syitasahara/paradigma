@@ -9,62 +9,73 @@ import {
   Row,
   Col,
   Card,
+  Alert,
 } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import AppNavbar from "../components/AppNavbar";
-
-const PESERTA_KEY = "paradigma_peserta";
-const STATUS_LIST = ["Registrasi", "Menunggu", "Skrining", "Selesai"];
-const KATEGORI_LIST = [
-  "Ibu Hamil",
-  "Bayi",
-  "Balita",
-  "Anak / Remaja",
-  "Dewasa",
-  "Lansia",
-];
+import {
+  KEYS,
+  ROLES,
+  STATUS_ALUR,
+  SIKLUS_HIDUP,
+  getPermissions,
+} from "../utils/paradigmaStore";
 
 function PesertaPage() {
   const [peserta, setPeserta] = useState([]);
   const [search, setSearch] = useState("");
+  const [filterSiklus, setFilterSiklus] = useState("Semua");
   const [filterStatus, setFilterStatus] = useState("Semua");
   const [show, setShow] = useState(false);
   const [form, setForm] = useState({
     nama: "",
     nik: "",
+    usia: "",
     kategori: "Balita",
     status: "Registrasi",
   });
 
+  const currentUser = JSON.parse(localStorage.getItem(KEYS.CURRENT_USER) || "null");
+  const role = currentUser?.role || ROLES.KADER;
+  const perms = getPermissions(role);
+
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem(PESERTA_KEY) || "[]");
+    const saved = JSON.parse(localStorage.getItem(KEYS.PESERTA) || "[]");
     setPeserta(Array.isArray(saved) ? saved : []);
   }, []);
 
   const syncPeserta = (nextData) => {
     setPeserta(nextData);
-    localStorage.setItem(PESERTA_KEY, JSON.stringify(nextData));
+    localStorage.setItem(KEYS.PESERTA, JSON.stringify(nextData));
   };
 
   const handleAdd = (e) => {
     e.preventDefault();
-    if (!form.nama.trim()) return;
+    if (!perms.canInputPeserta || !form.nama.trim()) return;
 
     const baru = {
-      id: Date.now(),
+      id: `pst-${Date.now()}`,
       nama: form.nama.trim(),
       nik: form.nik.trim(),
+      usia: form.usia.trim(),
       kategori: form.kategori,
       status: form.status,
       terdaftarPada: new Date().toLocaleDateString("id-ID"),
     };
 
     syncPeserta([...peserta, baru]);
-    setForm({ nama: "", nik: "", kategori: "Balita", status: "Registrasi" });
+    setForm({
+      nama: "",
+      nik: "",
+      usia: "",
+      kategori: "Balita",
+      status: "Registrasi",
+    });
     setShow(false);
   };
 
   const handleStatusChange = (id, nextStatus) => {
+    if (!perms.canInputPeserta) return;
     const updated = peserta.map((p) =>
       p.id === id ? { ...p, status: nextStatus } : p
     );
@@ -81,10 +92,12 @@ function PesertaPage() {
   const filteredPeserta = peserta.filter((p) => {
     const matchText =
       p.nama.toLowerCase().includes(search.toLowerCase()) ||
-      (p.nik || "").includes(search) ||
-      (p.kategori || "").toLowerCase().includes(search.toLowerCase());
-    const matchStatus = filterStatus === "Semua" || p.status === filterStatus;
-    return matchText && matchStatus;
+      (p.nik || "").includes(search);
+    const matchSiklus =
+      filterSiklus === "Semua" || p.kategori === filterSiklus;
+    const matchStatus =
+      filterStatus === "Semua" || p.status === filterStatus;
+    return matchText && matchSiklus && matchStatus;
   });
 
   return (
@@ -94,34 +107,56 @@ function PesertaPage() {
       <Container className="py-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
           <div>
-            <h4 className="fw-bold mb-1">Registrasi & Alur Pelayanan Peserta</h4>
+            <h4 className="fw-bold mb-1">Data & Alur Pelayanan Peserta</h4>
             <p className="text-muted small mb-0">
-              Pencatatan peserta siklus hidup dan pemantauan tahapan pelayanan
+              Pencarian, filter siklus hidup, dan pemantauan tahapan pelayanan
             </p>
           </div>
 
-          <Button onClick={() => setShow(true)} variant="primary">
-            + Daftar Peserta
-          </Button>
+          {perms.canInputPeserta && (
+            <Button onClick={() => setShow(true)} variant="primary">
+              + Daftar Peserta
+            </Button>
+          )}
         </div>
 
-        <Card className="border-0 shadow-sm mb-4">
+        {!perms.canInputPeserta && (
+          <Alert variant="warning" className="small">
+            Peran <strong>{role}</strong> hanya memiliki akses lihat rekap & ekspor data.
+          </Alert>
+        )}
+
+        <Card className="border-0 shadow-sm">
           <Card.Body>
+            {/* Filter Pencarian + Siklus Hidup + Status */}
             <Row className="g-2 mb-3">
-              <Col md={7}>
+              <Col md={5}>
                 <Form.Control
-                  placeholder="Cari nama, NIK, atau kategori siklus hidup..."
+                  placeholder="Cari nama atau NIK peserta..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </Col>
-              <Col md={5}>
+              <Col md={4}>
+                <Form.Select
+                  value={filterSiklus}
+                  onChange={(e) => setFilterSiklus(e.target.value)}
+                >
+                  <option value="Semua">Semua Kategori Siklus Hidup</option>
+                  {SIKLUS_HIDUP.map((kat) => (
+                    <option key={kat} value={kat}>
+                      {kat}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Col>
+              <Col md={3}>
                 <Form.Select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
-                  <option value="Semua">Semua Status Tahapan</option>
-                  {STATUS_LIST.map((st) => (
+                  <option value="Semua">Semua Tahapan</option>
+                  {STATUS_ALUR.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
@@ -136,17 +171,18 @@ function PesertaPage() {
                   <th>#</th>
                   <th>Nama Peserta</th>
                   <th>NIK</th>
+                  <th>Usia</th>
                   <th>Siklus Hidup</th>
-                  <th>Status Pelayanan</th>
-                  <th style={{ minWidth: "155px" }}>Ubah Tahapan</th>
+                  <th>Status</th>
+                  {perms.canInputPeserta && <th style={{ minWidth: "150px" }}>Ubah Tahapan</th>}
                   <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredPeserta.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="text-center text-muted py-4">
-                      Belum ada data peserta yang sesuai.
+                    <td colSpan={perms.canInputPeserta ? 8 : 7} className="text-center text-muted py-4">
+                      Tidak ada data peserta yang sesuai dengan filter.
                     </td>
                   </tr>
                 ) : (
@@ -155,7 +191,12 @@ function PesertaPage() {
                       <td>{idx + 1}</td>
                       <td className="fw-medium">{item.nama}</td>
                       <td>{item.nik || "-"}</td>
-                      <td>{item.kategori}</td>
+                      <td>{item.usia || "-"}</td>
+                      <td>
+                        <Badge bg="light" text="dark" className="border">
+                          {item.kategori}
+                        </Badge>
+                      </td>
                       <td>
                         <Badge
                           bg={badgeVariant(item.status)}
@@ -169,30 +210,44 @@ function PesertaPage() {
                           {item.status}
                         </Badge>
                       </td>
+                      {perms.canInputPeserta && (
+                        <td>
+                          <Form.Select
+                            size="sm"
+                            value={item.status}
+                            onChange={(e) =>
+                              handleStatusChange(item.id, e.target.value)
+                            }
+                          >
+                            {STATUS_ALUR.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </Form.Select>
+                        </td>
+                      )}
                       <td>
-                        <Form.Select
-                          size="sm"
-                          value={item.status}
-                          onChange={(e) =>
-                            handleStatusChange(item.id, e.target.value)
-                          }
-                        >
-                          {STATUS_LIST.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </td>
-                      <td>
-                        <Button
-                          as={Link}
-                          to={`/skrining?pesertaId=${item.id}`}
-                          size="sm"
-                          variant="outline-primary"
-                        >
-                          Skrining
-                        </Button>
+                        <div className="d-flex gap-1">
+                          {perms.canInputSkrining && (
+                            <Button
+                              as={Link}
+                              to={`/skrining?pesertaId=${item.id}`}
+                              size="sm"
+                              variant="outline-primary"
+                            >
+                              Skrining
+                            </Button>
+                          )}
+                          <Button
+                            as={Link}
+                            to={`/riwayat?pesertaId=${item.id}`}
+                            size="sm"
+                            variant="outline-secondary"
+                          >
+                            Riwayat
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -204,9 +259,7 @@ function PesertaPage() {
 
         <Modal show={show} onHide={() => setShow(false)} centered>
           <Modal.Header closeButton>
-            <Modal.Title className="fs-6 fw-bold">
-              Registrasi Peserta Baru
-            </Modal.Title>
+            <Modal.Title className="fs-6 fw-bold">Registrasi Peserta Baru</Modal.Title>
           </Modal.Header>
           <Form onSubmit={handleAdd}>
             <Modal.Body>
@@ -220,24 +273,36 @@ function PesertaPage() {
                 />
               </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label>NIK (Opsional)</Form.Label>
-                <Form.Control
-                  placeholder="16 digit NIK"
-                  value={form.nik}
-                  onChange={(e) => setForm({ ...form, nik: e.target.value })}
-                />
-              </Form.Group>
+              <Row className="g-2 mb-3">
+                <Col sm={7}>
+                  <Form.Group>
+                    <Form.Label>NIK (Opsional)</Form.Label>
+                    <Form.Control
+                      placeholder="16 digit NIK"
+                      value={form.nik}
+                      onChange={(e) => setForm({ ...form, nik: e.target.value })}
+                    />
+                  </Form.Group>
+                </Col>
+                <Col sm={5}>
+                  <Form.Group>
+                    <Form.Label>Usia</Form.Label>
+                    <Form.Control
+                      placeholder="Contoh: 2 th / 65 th"
+                      value={form.usia}
+                      onChange={(e) => setForm({ ...form, usia: e.target.value })}
+                    />
+                  </Form.Group>
+                </Col>
+              </Row>
 
               <Form.Group className="mb-3">
                 <Form.Label>Kategori Siklus Hidup</Form.Label>
                 <Form.Select
                   value={form.kategori}
-                  onChange={(e) =>
-                    setForm({ ...form, kategori: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, kategori: e.target.value })}
                 >
-                  {KATEGORI_LIST.map((kat) => (
+                  {SIKLUS_HIDUP.map((kat) => (
                     <option key={kat} value={kat}>
                       {kat}
                     </option>
@@ -251,7 +316,7 @@ function PesertaPage() {
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value })}
                 >
-                  {STATUS_LIST.map((st) => (
+                  {STATUS_ALUR.map((st) => (
                     <option key={st} value={st}>
                       {st}
                     </option>
