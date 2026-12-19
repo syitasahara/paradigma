@@ -116,45 +116,104 @@ function SkriningPage() {
   };
 
   return (
-    <div className="bg-light min-vh-100">
-      <AppNavbar />
+    <AppNavbar>
+      <style>{`
+        .paradigma-panel-card {
+          border-radius: 16px;
+          border: 1px solid rgba(0, 77, 86, 0.08);
+        }
+        .paradigma-primary-btn {
+          background-color: #004D56 !important;
+          background-image: none !important;
+          border-color: #004D56 !important;
+          color: #ffffff !important;
+        }
+        .paradigma-primary-btn:hover,
+        .paradigma-primary-btn:focus {
+          background-color: #00383F !important;
+          background-image: none !important;
+          border-color: #00383F !important;
+          color: #ffffff !important;
+        }
+        .paradigma-outline-teal {
+          border-color: #004D56 !important;
+          color: #004D56 !important;
+          background-color: #FFFFFF !important;
+          background-image: none !important;
+        }
+        .paradigma-outline-teal:hover,
+        .paradigma-outline-teal:focus {
+          background-color: #E7FAF9 !important;
+          color: #004D56 !important;
+        }
+        .paradigma-kategori-box {
+          background-color: #F4FBF9;
+          border: 1px solid rgba(0, 77, 86, 0.14);
+          border-radius: 12px;
+        }
+        .paradigma-panel-card .badge.paradigma-pill-aktif {
+          background-color: #004D56 !important;
+          background-image: none !important;
+          color: #ffffff !important;
+          font-weight: 600;
+          padding: 5px 12px;
+        }
+        .paradigma-section-divider {
+          border-top: 1px dashed rgba(0, 77, 86, 0.16);
+          padding-top: 4px;
+        }
+      `}</style>
 
-      <Container className="py-4">
+      <Container fluid className="px-0">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
           <div>
-            <h4 className="fw-bold mb-1">Skrining Digital & Rekam Hasil</h4>
+            <h4 className="fw-bold mb-1" style={{ color: "#004D56" }}>
+              Skrining Digital &amp; Rekam Hasil
+            </h4>
             <p className="text-muted small mb-0">
               Form pemeriksaan otomatis menyesuaikan kategori siklus hidup peserta
             </p>
           </div>
 
-          <Button as={Link} to="/riwayat" variant="outline-secondary" size="sm">
+          <Button
+            as={Link}
+            to="/riwayat"
+            size="sm"
+            className="paradigma-outline-teal rounded-pill px-3 py-2 fw-semibold"
+          >
             Lihat Riwayat Kunjungan →
           </Button>
         </div>
 
         {!perms.canInputSkrining ? (
-          <Alert variant="warning">
+          <Alert variant="warning" className="rounded-3">
             Peran <strong>{role}</strong> tidak memiliki izin input skrining. Silakan buka menu{" "}
             <Alert.Link as={Link} to="/rekap">
-              Rekap & Ekspor
+              Rekap &amp; Ekspor
             </Alert.Link>
             .
           </Alert>
         ) : (
           <>
             {pesan && (
-              <Alert variant="success" dismissible onClose={() => setPesan("")}>
+              <Alert
+                variant="success"
+                dismissible
+                onClose={() => setPesan("")}
+                className="rounded-3"
+              >
                 {pesan}
               </Alert>
             )}
 
-            <Card className="border-0 shadow-sm p-4">
+            <Card className="paradigma-panel-card bg-white shadow-sm p-3 p-sm-4">
               <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                   <Col md={7}>
                     <Form.Group>
-                      <Form.Label className="fw-medium">Pilih Peserta</Form.Label>
+                      <Form.Label className="fw-semibold small" style={{ color: "#004D56" }}>
+                        Pilih Peserta
+                      </Form.Label>
                       <Form.Select
                         value={form.pesertaId}
                         onChange={(e) =>
@@ -174,12 +233,14 @@ function SkriningPage() {
 
                   <Col md={5} className="d-flex align-items-end">
                     {kategoriAktif ? (
-                      <div className="p-2 px-3 bg-light border rounded w-100">
-                        <small className="text-muted d-block">Form Aktif:</small>
-                        <Badge bg="primary">{kategoriAktif}</Badge>
+                      <div className="paradigma-kategori-box p-2 px-3 w-100 d-flex align-items-center justify-content-between">
+                        <small className="text-muted fw-medium">Form Aktif</small>
+                        <Badge pill bg="" className="paradigma-pill-aktif">
+                          {kategoriAktif}
+                        </Badge>
                       </div>
                     ) : (
-                      <div className="p-2 px-3 bg-light border rounded w-100 text-muted small">
+                      <div className="paradigma-kategori-box p-2 px-3 w-100 text-muted small">
                         Pilih peserta untuk menampilkan kolom pemeriksaan spesifik.
                       </div>
                     )}
@@ -188,7 +249,7 @@ function SkriningPage() {
                   {/* Kolom Dasar Antropometri (Semua Kategori) */}
                   <Col sm={6} md={4}>
                     <Form.Group>
-                      <Form.Label className="fw-medium">Berat Badan (kg)</Form.Label>
+                      <Form.Label className="fw-medium small">Berat Badan (kg)</Form.Label>
                       <Form.Control
                         type="number"
                         step="0.1"
@@ -204,7 +265,7 @@ function SkriningPage() {
 
                   <Col sm={6} md={4}>
                     <Form.Group>
-                      <Form.Label className="fw-medium">
+                      <Form.Label className="fw-medium small">
                         {isBayiBalita ? "Panjang / Tinggi Badan (cm)" : "Tinggi Badan (cm)"}
                       </Form.Label>
                       <Form.Control
@@ -225,7 +286,7 @@ function SkriningPage() {
                     <>
                       <Col sm={6} md={4}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">LILA (cm)</Form.Label>
+                          <Form.Label className="fw-medium small">LILA (cm)</Form.Label>
                           <Form.Control
                             type="number"
                             step="0.1"
@@ -240,7 +301,9 @@ function SkriningPage() {
 
                       <Col sm={6} md={6}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Tekanan Darah Ibu Hamil</Form.Label>
+                          <Form.Label className="fw-medium small">
+                            Tekanan Darah Ibu Hamil
+                          </Form.Label>
                           <Form.Control
                             placeholder="Contoh: 110/70 mmHg"
                             value={form.tekananDarah}
@@ -253,7 +316,9 @@ function SkriningPage() {
 
                       <Col sm={6} md={6}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Usia Kehamilan / ANC</Form.Label>
+                          <Form.Label className="fw-medium small">
+                            Usia Kehamilan / ANC
+                          </Form.Label>
                           <Form.Control
                             placeholder="Contoh: Trimester 2 (20 minggu)"
                             value={form.indikatorKhusus}
@@ -271,7 +336,9 @@ function SkriningPage() {
                     <>
                       <Col sm={6} md={4}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Lingkar Kepala / Lengan (cm)</Form.Label>
+                          <Form.Label className="fw-medium small">
+                            Lingkar Kepala / Lengan (cm)
+                          </Form.Label>
                           <Form.Control
                             type="number"
                             step="0.1"
@@ -286,7 +353,7 @@ function SkriningPage() {
 
                       <Col xs={12}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">
+                          <Form.Label className="fw-medium small">
                             Status Imunisasi / Vitamin A / KMS
                           </Form.Label>
                           <Form.Control
@@ -306,7 +373,7 @@ function SkriningPage() {
                     <>
                       <Col sm={6} md={4}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Tekanan Darah</Form.Label>
+                          <Form.Label className="fw-medium small">Tekanan Darah</Form.Label>
                           <Form.Control
                             placeholder="Contoh: 120/80 mmHg"
                             value={form.tekananDarah}
@@ -319,7 +386,9 @@ function SkriningPage() {
 
                       <Col sm={6} md={6}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Gula Darah Sewaktu (Opsional)</Form.Label>
+                          <Form.Label className="fw-medium small">
+                            Gula Darah Sewaktu (Opsional)
+                          </Form.Label>
                           <Form.Control
                             placeholder="Contoh: 105 mg/dL"
                             value={form.gulaDarah}
@@ -332,7 +401,9 @@ function SkriningPage() {
 
                       <Col sm={6} md={6}>
                         <Form.Group>
-                          <Form.Label className="fw-medium">Skrining Faktor Risiko PTM</Form.Label>
+                          <Form.Label className="fw-medium small">
+                            Skrining Faktor Risiko PTM
+                          </Form.Label>
                           <Form.Control
                             placeholder="Contoh: Riwayat hipertensi / aktivitas fisik cukup"
                             value={form.indikatorKhusus}
@@ -345,9 +416,11 @@ function SkriningPage() {
                     </>
                   )}
 
-                  <Col md={6}>
+                  <Col md={6} className="paradigma-section-divider">
                     <Form.Group>
-                      <Form.Label className="fw-medium">Keluhan / Temuan Lapangan</Form.Label>
+                      <Form.Label className="fw-medium small">
+                        Keluhan / Temuan Lapangan
+                      </Form.Label>
                       <Form.Control
                         placeholder="Keluhan atau temuan saat pemeriksaan"
                         value={form.keluhanUtama}
@@ -358,9 +431,11 @@ function SkriningPage() {
                     </Form.Group>
                   </Col>
 
-                  <Col md={6}>
+                  <Col md={6} className="paradigma-section-divider">
                     <Form.Group>
-                      <Form.Label className="fw-medium">Status Tindak Lanjut</Form.Label>
+                      <Form.Label className="fw-medium small">
+                        Status Tindak Lanjut
+                      </Form.Label>
                       <Form.Select
                         value={form.tindakLanjut}
                         onChange={(e) =>
@@ -378,7 +453,7 @@ function SkriningPage() {
 
                   <Col xs={12}>
                     <Form.Group>
-                      <Form.Label className="fw-medium">Catatan Petugas</Form.Label>
+                      <Form.Label className="fw-medium small">Catatan Petugas</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={2}
@@ -401,8 +476,12 @@ function SkriningPage() {
                     />
                   </Col>
 
-                  <Col xs={12}>
-                    <Button type="submit" variant="primary" disabled={!form.pesertaId}>
+                  <Col xs={12} className="pt-1">
+                    <Button
+                      type="submit"
+                      disabled={!form.pesertaId}
+                      className="paradigma-primary-btn rounded-pill px-4 py-2 fw-semibold"
+                    >
                       Simpan Hasil Skrining
                     </Button>
                   </Col>
@@ -412,7 +491,7 @@ function SkriningPage() {
           </>
         )}
       </Container>
-    </div>
+    </AppNavbar>
   );
 }
 

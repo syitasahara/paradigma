@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Form, Button, Card, Container, Alert, Badge, InputGroup } from "react-bootstrap";
+import { Form, Button, Card, Alert, InputGroup } from "react-bootstrap";
 import { KEYS, seedInitialData } from "../utils/paradigmaStore";
+import logoIcon from "../assets/logo-icon.png";
+import paradigmaText from "../assets/paradigma-text.png";
+import loginBgAsset from "../assets/login-bg.png";
 
 function generateCaptcha() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -86,16 +89,73 @@ function Login() {
   };
 
   return (
-    <div className="bg-light min-vh-100 d-flex align-items-center py-4">
-      <Container className="d-flex justify-content-center">
-        <Card style={{ maxWidth: "430px", width: "100%" }} className="border-0 shadow-sm p-4">
-          <div className="text-center mb-4">
-            <Badge bg="success" className="mb-2 px-3 py-2 rounded-pill">
-              PARADIGMA • Posyandu
-            </Badge>
-            <h4 className="fw-bold mb-1">Masuk ke Sistem</h4>
+    <div className="paradigma-login-page min-vh-100 d-flex flex-column flex-lg-row">
+      <style>{`
+        .paradigma-login-left {
+          background-color: #E7FAF9;
+          color: #004D56;
+        }
+        .paradigma-login-right {
+          background-color: #f6f4f5;
+          background-image: url(${loginBgAsset});
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+        }
+        .paradigma-login-btn {
+          background-color: #004D56;
+          border-color: #004D56;
+          color: #ffffff;
+        }
+        .paradigma-login-btn:hover,
+        .paradigma-login-btn:focus {
+          background-color: #00383F;
+          border-color: #00383F;
+          color: #ffffff;
+        }
+        .paradigma-login-card {
+          max-width: 440px;
+          width: 100%;
+          border-radius: 22px;
+          background-color: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(6px);
+        }
+      `}</style>
+
+      {/* Panel Kiri: Brand PARADIGMA */}
+      <div className="paradigma-login-left col-lg-6 d-flex flex-column align-items-center justify-content-center p-5 text-center">
+        <Link to="/" className="text-decoration-none d-flex flex-column align-items-center gap-3">
+          <img
+            src={logoIcon}
+            alt="Logo PARADIGMA"
+            height="250"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+          <img
+            src={paradigmaText}
+            alt="PARADIGMA"
+            height="100"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        </Link>
+        <p className="small mt-3 mb-0 opacity-75">
+          Sistem Manajemen Data Posyandu • Desa Punggul, Sidoarjo
+        </p>
+      </div>
+
+      {/* Panel Kanan: Background Aset + Card Form Login */}
+      <div className="paradigma-login-right col-lg-6 d-flex align-items-center justify-content-center p-4 p-md-5">
+        <Card className="paradigma-login-card border-0 shadow-lg p-4 p-sm-5">
+          <div className="mb-4">
+            <h4 className="fw-bold mb-1" style={{ color: "#004D56" }}>
+              Selamat Datang
+            </h4>
             <p className="text-muted small mb-0">
-              Pelayanan, Pemantauan & Rekam Data Posyandu
+              Silakan masuk menggunakan akun Anda untuk mengakses sistem.
             </p>
           </div>
 
@@ -107,7 +167,7 @@ function Login() {
 
           <Form onSubmit={handleSubmit}>
             <Form.Group className="mb-3">
-              <Form.Label className="fw-medium">Email</Form.Label>
+              <Form.Label className="fw-medium small">Email</Form.Label>
               <Form.Control
                 name="email"
                 type="email"
@@ -118,7 +178,7 @@ function Login() {
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label className="fw-medium">Password</Form.Label>
+              <Form.Label className="fw-medium small">Password</Form.Label>
               <Form.Control
                 name="password"
                 type="password"
@@ -129,22 +189,18 @@ function Login() {
             </Form.Group>
 
             <Form.Group className="mb-4">
-              <Form.Label className="fw-medium">Kode Captcha</Form.Label>
+              <Form.Label className="fw-medium small">Kode Captcha</Form.Label>
               <div className="d-flex align-items-center gap-2 mb-2">
                 <div
-                  className="px-3 py-2 bg-dark text-white fw-bold rounded user-select-none"
-                  style={{ letterSpacing: "4px", fontSize: "1.05rem" }}
+                  className="px-3 py-2 text-white fw-bold rounded user-select-none"
+                  style={{
+                    backgroundColor: "#004D56",
+                    letterSpacing: "4px",
+                    fontSize: "1.05rem",
+                  }}
                 >
                   {captchaCode}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={refreshCaptcha}
-                >
-                  Ganti Kode
-                </Button>
               </div>
               <InputGroup>
                 <Form.Control
@@ -156,26 +212,26 @@ function Login() {
               </InputGroup>
             </Form.Group>
 
-            <Button type="submit" variant="primary" className="w-100 py-2 fw-semibold">
+            <Button
+              type="submit"
+              className="paradigma-login-btn w-100 py-2 fw-semibold rounded-3"
+            >
               Masuk
             </Button>
           </Form>
 
           <div className="text-center mt-3 small text-muted">
             Belum punya akun?{" "}
-            <Link to="/register" className="text-decoration-none fw-medium">
+            <Link
+              to="/register"
+              className="text-decoration-none fw-semibold"
+              style={{ color: "#004D56" }}
+            >
               Daftar akun baru
             </Link>
           </div>
-
-          <div className="mt-3 pt-3 border-top small text-muted">
-            <div className="fw-semibold mb-1">Akun simulasi awal:</div>
-            <div>Admin: <code>admin@paradigma.id</code> / <code>admin123</code></div>
-            <div>Petugas: <code>petugas@paradigma.id</code> / <code>123</code></div>
-            <div>Kader: <code>kader@paradigma.id</code> / <code>123</code></div>
-          </div>
         </Card>
-      </Container>
+      </div>
     </div>
   );
 }

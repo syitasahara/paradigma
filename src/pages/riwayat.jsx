@@ -37,26 +37,95 @@ function RiwayatPage() {
     return matchPeserta && matchSiklus;
   });
 
-  const tindakLanjutBadge = (status) => {
-    if ((status || "").toLowerCase().includes("rujukan")) return "danger";
-    if ((status || "").toLowerCase().includes("pemantauan ulang")) return "warning";
-    return "success";
+  const getTindakLanjutClass = (status) => {
+    const lower = (status || "").toLowerCase();
+    if (lower.includes("rujukan")) return "is-rujukan";
+    if (lower.includes("pemantauan ulang")) return "is-pantau";
+    return "is-normal";
   };
 
   return (
-    <div className="bg-light min-vh-100">
-      <AppNavbar />
+    <AppNavbar>
+      <style>{`
+        .paradigma-panel-card {
+          border-radius: 16px;
+          border: 1px solid rgba(0, 77, 86, 0.08);
+        }
+        .paradigma-table {
+          border-collapse: separate;
+          border-spacing: 0;
+        }
+        .paradigma-table thead th {
+          background-color: #F4FBF9 !important;
+          color: #004D56;
+          font-size: 0.74rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.45px;
+          border-top: 1px solid rgba(0, 77, 86, 0.1);
+          border-bottom: 1px solid rgba(0, 77, 86, 0.14) !important;
+          padding: 11px 14px;
+          white-space: nowrap;
+        }
+        .paradigma-table thead th:first-child {
+          border-top-left-radius: 10px;
+        }
+        .paradigma-table thead th:last-child {
+          border-top-right-radius: 10px;
+        }
+        .paradigma-table tbody td {
+          padding: 12px 14px;
+          border-bottom: 1px solid rgba(0, 77, 86, 0.07);
+          vertical-align: top;
+        }
+        .paradigma-table tbody tr:last-child td {
+          border-bottom: none;
+        }
+        .paradigma-table tbody tr {
+          transition: background-color 0.15s ease;
+        }
+        .paradigma-table tbody tr:hover {
+          background-color: #F7FCFB;
+        }
+        .paradigma-panel-card .badge.paradigma-pill-tl {
+          background-image: none !important;
+          font-weight: 600;
+          padding: 5px 10px;
+        }
+        .paradigma-panel-card .badge.paradigma-pill-tl.is-normal {
+          background-color: #E8F7EE !important;
+          color: #157347 !important;
+          border: 1px solid #BDE5CC !important;
+        }
+        .paradigma-panel-card .badge.paradigma-pill-tl.is-pantau {
+          background-color: #FDF4E3 !important;
+          color: #9A6700 !important;
+          border: 1px solid #F3D999 !important;
+        }
+        .paradigma-panel-card .badge.paradigma-pill-tl.is-rujukan {
+          background-color: #FDECEC !important;
+          color: #B02A37 !important;
+          border: 1px solid #F5C2C7 !important;
+        }
+      `}</style>
 
-      <Container className="py-4">
-        <div className="mb-4">
-          <h4 className="fw-bold mb-1">Riwayat Kunjungan & Hasil Pelayanan</h4>
-          <p className="text-muted small mb-0">
-            Penelusuran histori kunjungan peserta, hasil pengukuran, dan status tindak lanjut
-          </p>
+      <Container fluid className="px-0">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div>
+            <h4 className="fw-bold mb-1" style={{ color: "#004D56" }}>
+              Riwayat Kunjungan &amp; Hasil Pelayanan
+            </h4>
+            <p className="text-muted small mb-0">
+              Penelusuran histori kunjungan peserta, hasil pengukuran, dan status tindak lanjut
+            </p>
+          </div>
+          <span className="small text-muted fw-medium">
+            {filteredRiwayat.length} catatan
+          </span>
         </div>
 
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
+        <Card className="paradigma-panel-card bg-white shadow-sm">
+          <Card.Body className="p-3 p-sm-4">
             <Row className="g-2 mb-3">
               <Col md={6}>
                 <Form.Select
@@ -87,10 +156,10 @@ function RiwayatPage() {
               </Col>
             </Row>
 
-            <Table responsive hover className="mb-0 align-middle">
-              <thead className="table-light">
+            <Table responsive className="paradigma-table mb-0 align-middle">
+              <thead>
                 <tr>
-                  <th>#</th>
+                  <th style={{ width: "52px" }}>No</th>
                   <th>Tanggal</th>
                   <th>Peserta</th>
                   <th>Pengukuran</th>
@@ -102,37 +171,40 @@ function RiwayatPage() {
               <tbody>
                 {filteredRiwayat.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="text-center text-muted py-4">
+                    <td colSpan="7" className="text-center text-muted py-5">
                       Belum ada riwayat kunjungan untuk filter yang dipilih.
                     </td>
                   </tr>
                 ) : (
                   filteredRiwayat.map((r, idx) => (
                     <tr key={r.id}>
-                      <td>{idx + 1}</td>
-                      <td>{r.tanggal}</td>
+                      <td className="text-muted small">{idx + 1}</td>
+                      <td className="small text-nowrap">{r.tanggal}</td>
                       <td>
-                        <div className="fw-medium">{r.namaPeserta}</div>
+                        <div className="fw-semibold" style={{ color: "#004D56" }}>
+                          {r.namaPeserta}
+                        </div>
                         <small className="text-muted">{r.kategori}</small>
                       </td>
                       <td className="small">
-                        <div>BB: {r.beratBadan || "-"} kg • TB: {r.tinggiBadan || "-"} cm</div>
+                        <div>
+                          BB: {r.beratBadan || "-"} kg • TB: {r.tinggiBadan || "-"} cm
+                        </div>
                         {r.lingkarLengan && <div>LILA/LK: {r.lingkarLengan} cm</div>}
                         {r.tekananDarah && <div>TD: {r.tekananDarah}</div>}
                         {r.gulaDarah && <div>GDS: {r.gulaDarah}</div>}
                       </td>
                       <td className="small">
-                        <div>{r.indikatorKhusus || "-"}</div>
-                        <div className="text-muted">{r.keluhanUtama || ""}</div>
+                        <div className="fw-medium">{r.indikatorKhusus || "-"}</div>
+                        {r.keluhanUtama && (
+                          <div className="text-muted">{r.keluhanUtama}</div>
+                        )}
                       </td>
                       <td>
                         <Badge
-                          bg={tindakLanjutBadge(r.tindakLanjut)}
-                          text={
-                            tindakLanjutBadge(r.tindakLanjut) === "warning"
-                              ? "dark"
-                              : "light"
-                          }
+                          pill
+                          bg=""
+                          className={`paradigma-pill-tl ${getTindakLanjutClass(r.tindakLanjut)}`}
                         >
                           {r.tindakLanjut}
                         </Badge>
@@ -146,7 +218,7 @@ function RiwayatPage() {
           </Card.Body>
         </Card>
       </Container>
-    </div>
+    </AppNavbar>
   );
 }
 

@@ -22,7 +22,7 @@ body {
   height: 8px;
 }
 
-::-webkit-scrollbar-track {
+/* ::-webkit-scrollbar-track {
   background: #e3e7ff;
 }
 
@@ -33,7 +33,7 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #555fdd;
-}
+} */
 
 /* Button styling */
 .btn {
@@ -41,14 +41,14 @@ body {
   font-weight: 600;
   padding: 10px 16px;
   transition: all 0.3s ease;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: linear-gradient(135deg, #004D56);
   color: white;
   border: none;
 }
 
 .btn:hover {
   transform: translateY(-3px);
-  box-shadow: 0 6px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 6px 15px rgba(0, 77, 86, 0.4);
 }
 
 /* Input and select styling */
@@ -63,8 +63,8 @@ body {
 
 .form-control:focus,
 .form-select:focus {
-  border-color: #667eea;
-  box-shadow: 0px 0px 6px rgba(102, 126, 234, 0.4);
+  border-color: #004D56;
+  box-shadow: 0px 0px 6px rgba(0, 77, 86, 0.4);
 }
 
 /* Alerts */
